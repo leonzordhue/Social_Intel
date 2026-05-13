@@ -1,0 +1,6 @@
+config.json
+credenciais_google.json
+historico_noticias.json
+venv/
+__pycache__/
+*.pyc

@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Social Intel — Painel de Monitoramento</title>
+
+<!-- CDN Dependências -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+<style>
+/* ══════════════════════════════════════════════
+   DESIGN SYSTEM — Social Intel
+   Paleta: Azul institucional + Verde ação
+   ══════════════════════════════════════════════ */
+:root {
+  --azul:        #1a3a5c;
+  --azul-claro:  #2563a8;
+  --verde:       #16a34a;
+  --verde-claro: #22c55e;
+  --amarelo:     #d97706;
+  --vermelho:    #dc2626;
+  --cinza-bg:    #f1f5f9;
+  --cinza-card:  #ffffff;
+  --cinza-borda: #e2e8f0;
+  --texto:       #0f172a;
+  --texto-sec:   #64748b;
+  --font:        'Segoe UI', system-ui, sans-serif;
+  --shadow:      0 2px 12px rgba(0,0,0,0.08);
+  --radius:      10px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  background: var(--cinza-bg);
+  color: var(--texto);
+  min-height: 100vh;
+}
+
+/* ── Header ── */
+.header {
+  background: var(--azul);
+  color: #fff;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+.header-logo { display: flex; align-items: center; gap: 12px; }
+.header-logo svg { width: 28px; height: 28px; fill: #fff; opacity: .9; }
+.header-titulo { font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
+.header-sub { font-size: 11px; opacity: .7; }
+.header-status { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--verde-claro); }
+
+/* ── Layout ── */
+.wrapper { max-width: 1400px; margin: 0 auto; padding: 24px 20px; }
+
+/* ── Barra de Controle ── */
+.barra-controle {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: var(--cinza-card);
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--radius);
+  padding: 12px 20px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.barra-controle label { font-size: 13px; font-weight: 600; color: var(--texto-sec); }
+.barra-controle select, .barra-controle button {
+  border: 1px solid var(--cinza-borda);
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: var(--font);
+}
+.barra-controle select { background: #fff; color: var(--texto); min-width: 220px; }
+.btn-atualizar {
+  background: var(--azul-claro);
+  color: #fff;
+  border-color: var(--azul-claro) !important;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-atualizar:hover { background: var(--azul); }
+.ultima-atualizacao { margin-left: auto; font-size: 12px; color: var(--texto-sec); }
+
+/* ── KPIs ── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.kpi-card {
+  background: var(--cinza-card);
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 4px; height: 100%;
+}
+.kpi-card.azul::before  { background: var(--azul-claro); }
+.kpi-card.verde::before { background: var(--verde); }
+.kpi-card.amarelo::before { background: var(--amarelo); }
+.kpi-card.vermelho::before { background: var(--vermelho); }
+.kpi-label { font-size: 11px; font-weight: 600; color: var(--texto-sec); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.kpi-valor { font-size: 28px; font-weight: 800; color: var(--texto); line-height: 1; }
+.kpi-sub { font-size: 12px; color: var(--texto-sec); margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+.kpi-badge { display: inline-block; padding: 2px 7px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+.badge-pos { background: #dcfce7; color: var(--verde); }
+.badge-neg { background: #fee2e2; color: var(--vermelho); }
+.badge-neu { background: #f1f5f9; color: var(--texto-sec); }
+
+/* ── Grid de Gráficos ── */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.charts-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.chart-card {
+  background: var(--cinza-card);
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.chart-titulo {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--texto);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chart-titulo span { font-size: 16px; }
+.chart-canvas-wrapper { position: relative; height: 200px; }
+.chart-canvas-wrapper.tall { height: 280px; }
+
+/* ── Grid Inferior ── */
+.grid-inferior {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+/* ── Mapa ── */
+.mapa-card {
+  background: var(--cinza-card);
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+}
+#mapa-leaflet { height: 340px; border-radius: 6px; z-index: 1; }
+
+/* ── Notícias ── */
+.noticias-card {
+  background: var(--cinza-card);
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.noticias-filtros { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.filtro-btn {
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--cinza-borda);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+}
+.filtro-btn.ativo { background: var(--azul-claro); color: #fff; border-color: var(--azul-claro); }
+.noticia-item {
+  border-bottom: 1px solid var(--cinza-borda);
+  padding: 12px 0;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.noticia-item:last-child { border-bottom: none; }
+.noticia-sent {
+  min-width: 10px; width: 10px; height: 10px;
+  border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+}
+.sent-positivo { background: var(--verde); }
+.sent-neutro   { background: var(--texto-sec); }
+.sent-negativo { background: var(--vermelho); }
+.noticia-titulo { font-size: 13px; font-weight: 600; color: var(--texto); line-height: 1.4; }
+.noticia-titulo a { color: inherit; text-decoration: none; }
+.noticia-titulo a:hover { color: var(--azul-claro); }
+.noticia-meta { font-size: 11px; color: var(--texto-sec); margin-top: 3px; display: flex; gap: 12px; flex-wrap: wrap; }
+.noticia-resumo-ia { font-size: 11px; color: var(--azul-claro); margin-top: 3px; font-style: italic; }
+.paginacao { display: flex; gap: 6px; justify-content: center; margin-top: 14px; }
+.pag-btn { padding: 5px 12px; border: 1px solid var(--cinza-borda); border-radius: 5px; background: #fff; font-size: 12px; cursor: pointer; }
+.pag-btn.ativo { background: var(--azul-claro); color: #fff; border-color: var(--azul-claro); }
+
+/* ── Relatório IA ── */
+.relatorio-card {
+  background: var(--cinza-card);
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+}
+.relatorio-header {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--cinza-borda);
+  flex-wrap: wrap;
+}
+.score-circulo {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 4px solid;
+  flex-shrink: 0;
+}
+.score-circulo .numero { font-size: 26px; font-weight: 800; line-height: 1; }
+.score-circulo .label  { font-size: 9px; text-transform: uppercase; font-weight: 600; }
+.score-verde  { border-color: var(--verde);   color: var(--verde); }
+.score-amarelo { border-color: var(--amarelo); color: var(--amarelo); }
+.score-vermelho { border-color: var(--vermelho); color: var(--vermelho); }
+.relatorio-resumo { font-size: 13px; line-height: 1.6; color: var(--texto-sec); flex: 1; }
+.relatorio-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 14px; }
+.rcol-titulo { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--texto-sec); margin-bottom: 8px; }
+.rcol-item { font-size: 12px; color: var(--texto); padding: 5px 0; border-bottom: 1px solid var(--cinza-borda); display: flex; gap: 6px; line-height: 1.4; }
+.rcol-item:last-child { border-bottom: none; }
+.rcol-item::before { content: '•'; color: var(--azul-claro); flex-shrink: 0; }
+.alerta-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 10px 14px; margin-top: 12px; }
+.alerta-titulo { font-size: 12px; font-weight: 700; color: var(--amarelo); margin-bottom: 4px; }
+.alerta-item { font-size: 12px; color: var(--texto); margin-top: 4px; }
+
+/* ── Loading ── */
+.loading-overlay {
+  position: fixed; inset: 0;
+  background: rgba(15,23,42,0.6);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 9999; color: #fff;
+  backdrop-filter: blur(3px);
+}
+.spinner {
+  width: 44px; height: 44px;
+  border: 4px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 14px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-txt { font-size: 14px; opacity: .8; }
+.erro-msg { background: #fee2e2; color: var(--vermelho); padding: 12px 16px; border-radius: 6px; font-size: 13px; margin-bottom: 16px; display: none; }
+.vazio-msg { text-align: center; padding: 40px 20px; color: var(--texto-sec); font-size: 13px; }
+
+@media (max-width: 900px) {
+  .charts-grid, .charts-grid-3, .grid-inferior, .relatorio-cols { grid-template-columns: 1fr; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-logo">
+    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+    <div>
+      <div class="header-titulo">Social Intel</div>
+      <div class="header-sub">Plataforma de Monitoramento de Perfis</div>
+    </div>
+  </div>
+  <div class="header-status">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-txt">Conectado</span>
+  </div>
+</header>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-txt" id="loading-txt">Carregando dados...</div>
+</div>
+
+<div class="wrapper">
+
+  <!-- ERRO -->
+  <div class="erro-msg" id="erro-msg"></div>
+
+  <!-- BARRA DE CONTROLE -->
+  <div class="barra-controle">
+    <label>Perfil monitorado:</label>
+    <select id="sel-perfil" onchange="onChangePerfil()">
+      <option value="">Carregando...</option>
+    </select>
+
+    <label style="margin-left:8px;">Período:</label>
+    <select id="sel-periodo" onchange="renderTudo()">
+      <option value="7">Últimos 7 dias</option>
+      <option value="15">Últimos 15 dias</option>
+      <option value="30" selected>Últimos 30 dias</option>
+      <option value="90">Últimos 90 dias</option>
+    </select>
+
+    <button class="btn-atualizar" onclick="carregarTudo()">
+      ↺ Atualizar
+    </button>
+    <div class="ultima-atualizacao" id="ultima-atualizacao">—</div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid" id="kpi-grid">
+    <div class="kpi-card azul">
+      <div class="kpi-label">Seguidores Facebook</div>
+      <div class="kpi-valor" id="k-seg-fb">—</div>
+      <div class="kpi-sub" id="k-cresc-fb">—</div>
+    </div>
+    <div class="kpi-card azul">
+      <div class="kpi-label">Seguidores Instagram</div>
+      <div class="kpi-valor" id="k-seg-ig">—</div>
+      <div class="kpi-sub" id="k-cresc-ig">—</div>
+    </div>
+    <div class="kpi-card verde">
+      <div class="kpi-label">Score de Imagem Pública</div>
+      <div class="kpi-valor" id="k-score">—</div>
+      <div class="kpi-sub" id="k-tendencia">—</div>
+    </div>
+    <div class="kpi-card amarelo">
+      <div class="kpi-label">Sentimento Geral</div>
+      <div class="kpi-valor" id="k-sent">—</div>
+      <div class="kpi-sub" id="k-sent-vol">—</div>
+    </div>
+    <div class="kpi-card azul">
+      <div class="kpi-label">Notícias no Período</div>
+      <div class="kpi-valor" id="k-noticias">—</div>
+      <div class="kpi-sub" id="k-fontes">—</div>
+    </div>
+    <div class="kpi-card verde">
+      <div class="kpi-label">Engajamento (FB+IG)</div>
+      <div class="kpi-valor" id="k-eng">—</div>
+      <div class="kpi-sub">curtidas + comentários</div>
+    </div>
+  </div>
+
+  <!-- GRÁFICOS LINHA 1 -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-titulo"><span>📈</span> Crescimento de Seguidores</div>
+      <div class="chart-canvas-wrapper tall">
+        <canvas id="chart-seguidores"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-titulo"><span>😊</span> Distribuição de Sentimento</div>
+      <div class="chart-canvas-wrapper tall">
+        <canvas id="chart-sentimento"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRÁFICOS LINHA 2 -->
+  <div class="charts-grid-3">
+    <div class="chart-card">
+      <div class="chart-titulo"><span>❤️</span> Curtidas por Post (FB)</div>
+      <div class="chart-canvas-wrapper">
+        <canvas id="chart-curtidas-fb"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-titulo"><span>❤️</span> Curtidas por Post (IG)</div>
+      <div class="chart-canvas-wrapper">
+        <canvas id="chart-curtidas-ig"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-titulo"><span>🎯</span> Score de Imagem ao Longo do Tempo</div>
+      <div class="chart-canvas-wrapper">
+        <canvas id="chart-score"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- RELATÓRIO IA -->
+  <div class="relatorio-card" id="relatorio-card">
+    <div class="chart-titulo" style="margin-bottom:14px;"><span>🤖</span> Análise de Imagem Pública — Inteligência Artificial</div>
+    <div class="relatorio-header">
+      <div class="score-circulo" id="rel-score-circulo">
+        <div class="numero" id="rel-score-num">—</div>
+        <div class="label">Score</div>
+      </div>
+      <div>
+        <strong id="rel-tendencia" style="font-size:13px;"></strong>
+        <div class="relatorio-resumo" id="rel-resumo">Aguardando dados...</div>
+      </div>
+    </div>
+    <div id="rel-alertas"></div>
+    <div class="relatorio-cols" id="rel-cols">
+      <div>
+        <div class="rcol-titulo">✅ Pontos Fortes</div>
+        <div id="rel-fortes"></div>
+      </div>
+      <div>
+        <div class="rcol-titulo">⚠️ Vulnerabilidades</div>
+        <div id="rel-vuln"></div>
+      </div>
+      <div>
+        <div class="rcol-titulo">💡 Recomendações</div>
+        <div id="rel-rec"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRID INFERIOR: MAPA + NOTÍCIAS -->
+  <div class="mapa-card">
+    <div class="chart-titulo"><span>🗺️</span> Menções por Município (Amazonas)</div>
+    <div id="mapa-leaflet"></div>
+  </div>
+
+  <div class="noticias-card">
+    <div class="chart-titulo"><span>📰</span> Feed de Notícias</div>
+    <div class="noticias-filtros">
+      <button class="filtro-btn ativo" onclick="filtrarNoticias('todos', this)">Todos</button>
+      <button class="filtro-btn" onclick="filtrarNoticias('positivo', this)">😊 Positivos</button>
+      <button class="filtro-btn" onclick="filtrarNoticias('neutro', this)">😐 Neutros</button>
+      <button class="filtro-btn" onclick="filtrarNoticias('negativo', this)">😟 Negativos</button>
+    </div>
+    <div id="lista-noticias"></div>
+    <div class="paginacao" id="paginacao"></div>
+  </div>
+
+</div><!-- /wrapper -->
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   Social Intel — Dashboard JS
+   Arquitetura: Fetch → Parse CSV → Render
+   Padrão REFERENCIA_BUSCADOR: gviz/tq endpoint público
+   ═══════════════════════════════════════════════════════ */
+
+// ── CONFIGURAÇÃO — editar conforme o projeto ──────────────
+const CONFIG = {
+  SHEETS_ID: "SEU_GOOGLE_SHEETS_ID_AQUI",
+
+  // GIDs das abas (obter em: Sheets → aba → URL ?gid=XXXX)
+  GID: {
+    Metricas_Diarias:      "0",
+    Noticias:              "100000001",
+    Sentimentos_Agregados: "100000002",
+    Relatorios_IA:         "100000003",
+    Posts_Recentes:        "100000004",
+    Perfis:                "100000005",
+  }
+};
+
+// ── ESTADO GLOBAL ─────────────────────────────────────────
+let DADOS = {
+  perfis: [],
+  metricas: [],
+  noticias: [],
+  sentimentos: [],
+  relatorios: [],
+  posts: []
+};
+
+let perfilAtual   = null;
+let noticiasFiltro = "todos";
+let paginaAtual   = 1;
+const NOTICIAS_POR_PAGINA = 8;
+
+let charts = {};  // instâncias Chart.js (destruir antes de recriar)
+let mapaLeaflet = null;
+
+// ── UTILITÁRIOS ───────────────────────────────────────────
+
+function fmt(n) {
+  if (n === null || n === undefined || n === "") return "—";
+  const num = Number(n);
+  if (isNaN(num)) return n;
+  if (num >= 1000000) return (num/1000000).toFixed(1) + "M";
+  if (num >= 1000)    return (num/1000).toFixed(1) + "k";
+  return num.toLocaleString("pt-BR");
+}
+
+function fmtPct(n) {
+  const num = Number(n);
+  if (isNaN(num)) return "—";
+  const sinal = num >= 0 ? "+" : "";
+  return `${sinal}${num.toFixed(1)}%`;
+}
+
+function dataValida(str) {
+  if (!str) return null;
+  const d = new Date(str);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function fmtData(str) {
+  const d = dataValida(str);
+  if (!d) return str || "—";
+  return d.toLocaleDateString("pt-BR", {day:"2-digit", month:"short"});
+}
+
+function mostrarLoading(txt) {
+  document.getElementById("loading").style.display = "flex";
+  document.getElementById("loading-txt").textContent = txt || "Carregando...";
+}
+
+function esconderLoading() {
+  document.getElementById("loading").style.display = "none";
+}
+
+function mostrarErro(msg) {
+  const el = document.getElementById("erro-msg");
+  el.textContent = msg;
+  el.style.display = "block";
+  setTimeout(() => { el.style.display = "none"; }, 8000);
+}
+
+function destruirCharts() {
+  Object.values(charts).forEach(c => { if (c) c.destroy(); });
+  charts = {};
+}
+
+// ── FETCH DO GOOGLE SHEETS (CSV via gviz/tq) ─────────────
+
+async function fetchAba(nomeAba) {
+  const gid = CONFIG.GID[nomeAba] || "0";
+  const url = `https://docs.google.com/spreadsheets/d/${CONFIG.SHEETS_ID}/gviz/tq?tqx=out:csv&gid=${gid}`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status} ao buscar aba ${nomeAba}`);
+  return parseCSV(await r.text());
+}
+
+function parseCSV(txt) {
+  /* Parser CSV com suporte a campos entre aspas duplas (RFC 4180)
+     Vício#7 REFERENCIA_BUSCADOR: vírgulas dentro de campos precisam de parser com estado. */
+  const linhas = txt.split(/\r?\n/).filter(l => l.trim());
+  if (linhas.length === 0) return [];
+
+  const parseLinha = (linha) => {
+    const campos = [];
+    let atual = "";
+    let dentroAspas = false;
+    for (let i = 0; i < linha.length; i++) {
+      const c = linha[i];
+      if (c === '"') {
+        if (dentroAspas && linha[i+1] === '"') { atual += '"'; i++; }
+        else dentroAspas = !dentroAspas;
+      } else if (c === ',' && !dentroAspas) {
+        campos.push(atual.trim());
+        atual = "";
+      } else {
+        atual += c;
+      }
+    }
+    campos.push(atual.trim());
+    return campos;
+  };
+
+  const cabecalho = parseLinha(linhas[0]);
+  return linhas.slice(1).map(linha => {
+    const vals = parseLinha(linha);
+    const obj = {};
+    cabecalho.forEach((col, i) => { obj[col] = vals[i] ?? ""; });
+    return obj;
+  });
+}
+
+// ── CARGA PRINCIPAL ───────────────────────────────────────
+
+async function carregarTudo() {
+  mostrarLoading("Buscando dados das abas...");
+  try {
+    const [metricas, noticias, sentimentos, relatorios, posts, perfis] =
+      await Promise.all([
+        fetchAba("Metricas_Diarias"),
+        fetchAba("Noticias"),
+        fetchAba("Sentimentos_Agregados"),
+        fetchAba("Relatorios_IA"),
+        fetchAba("Posts_Recentes"),
+        fetchAba("Perfis")
+      ]);
+
+    DADOS = { metricas, noticias, sentimentos, relatorios, posts, perfis };
+
+    // Popularizar seletor de perfis
+    popularPerfis();
+
+    document.getElementById("ultima-atualizacao").textContent =
+      "Atualizado: " + new Date().toLocaleTimeString("pt-BR");
+
+    renderTudo();
+  } catch (e) {
+    mostrarErro("Erro ao carregar dados: " + e.message +
+      " — Verifique se a planilha está pública e o SHEETS_ID está correto.");
+    console.error(e);
+  } finally {
+    esconderLoading();
+  }
+}
+
+// ── SELETOR DE PERFIS ─────────────────────────────────────
+
+function popularPerfis() {
+  const sel = document.getElementById("sel-perfil");
+  sel.innerHTML = "";
+
+  // Obter perfis únicos das métricas
+  const nomes = [...new Set(DADOS.metricas.map(r => r.Perfil_Nome).filter(Boolean))];
+
+  if (nomes.length === 0) {
+    sel.innerHTML = '<option>Nenhum perfil encontrado</option>';
+    return;
+  }
+
+  nomes.forEach(n => {
+    const op = document.createElement("option");
+    op.value = n; op.textContent = n;
+    sel.appendChild(op);
+  });
+
+  perfilAtual = nomes[0];
+}
+
+function onChangePerfil() {
+  perfilAtual = document.getElementById("sel-perfil").value;
+  renderTudo();
+}
+
+// ── FILTRO DE PERÍODO ─────────────────────────────────────
+
+function getPeriodoDias() {
+  return parseInt(document.getElementById("sel-periodo").value) || 30;
+}
+
+function filtrarPorPeriodo(registros, campoData) {
+  const dias = getPeriodoDias();
+  const corte = new Date();
+  corte.setDate(corte.getDate() - dias);
+  return registros.filter(r => {
+    const d = dataValida(r[campoData]);
+    return d ? d >= corte : true;
+  });
+}
+
+// ── RENDER PRINCIPAL ──────────────────────────────────────
+
+function renderTudo() {
+  if (!perfilAtual) return;
+  destruirCharts();
+
+  const metricas  = filtrarPorPeriodo(DADOS.metricas.filter(r => r.Perfil_Nome === perfilAtual), "Data");
+  const noticias  = filtrarPorPeriodo(DADOS.noticias.filter(r => r.Perfil_Nome === perfilAtual), "Data_Noticia");
+  const sentAgr   = filtrarPorPeriodo(DADOS.sentimentos.filter(r => r.Perfil_Nome === perfilAtual), "Data");
+  const relatorio = DADOS.relatorios.filter(r => r.Perfil_Nome === perfilAtual).slice(-1)[0];
+  const postsFB   = DADOS.posts.filter(r => r.Perfil_Nome === perfilAtual && r.Plataforma === "Facebook").slice(0, 10);
+  const postsIG   = DADOS.posts.filter(r => r.Perfil_Nome === perfilAtual && r.Plataforma === "Instagram").slice(0, 10);
+
+  renderKPIs(metricas, noticias, sentAgr, relatorio);
+  renderChartSeguidores(metricas);
+  renderChartSentimento(noticias);
+  renderChartPostsFB(postsFB);
+  renderChartPostsIG(postsIG);
+  renderChartScore(DADOS.relatorios.filter(r => r.Perfil_Nome === perfilAtual));
+  renderRelatorioIA(relatorio);
+  renderMapa(noticias);
+  renderNoticias(noticias);
+}
+
+// ── KPIs ──────────────────────────────────────────────────
+
+function renderKPIs(metricas, noticias, sentAgr, relatorio) {
+  // Seguidores Facebook
+  const metFB = metricas.filter(r => r.Plataforma === "Facebook");
+  const metIG = metricas.filter(r => r.Plataforma === "Instagram");
+
+  const ultimoFB = metFB.sort((a,b) => b.Data.localeCompare(a.Data))[0];
+  const ultimoIG = metIG.sort((a,b) => b.Data.localeCompare(a.Data))[0];
+
+  document.getElementById("k-seg-fb").textContent =
+    ultimoFB ? fmt(ultimoFB.Seguidores) : "—";
+  document.getElementById("k-cresc-fb").innerHTML = ultimoFB
+    ? badgeCrescent(ultimoFB.Crescimento_Abs, ultimoFB.Crescimento_Pct)
+    : "—";
+
+  document.getElementById("k-seg-ig").textContent =
+    ultimoIG ? fmt(ultimoIG.Seguidores) : "—";
+  document.getElementById("k-cresc-ig").innerHTML = ultimoIG
+    ? badgeCrescent(ultimoIG.Crescimento_Abs, ultimoIG.Crescimento_Pct)
+    : "—";
+
+  // Score IA
+  const score = relatorio ? Number(relatorio.Score_Imagem_Geral) : null;
+  document.getElementById("k-score").textContent = score !== null ? score : "—";
+  document.getElementById("k-tendencia").textContent =
+    relatorio ? `Tendência: ${relatorio.Tendencia || "—"}` : "—";
+
+  // Sentimento
+  const sentTotal = noticias.length;
+  const sentPos = noticias.filter(n => n.Sentimento === "positivo").length;
+  const sentNeg = noticias.filter(n => n.Sentimento === "negativo").length;
+  const sentNeu = noticias.filter(n => n.Sentimento === "neutro").length;
+  const dominante = sentPos >= sentNeg ? (sentPos >= sentNeu ? "Positivo" : "Neutro")
+                                       : (sentNeg >= sentNeu ? "Negativo" : "Neutro");
+  document.getElementById("k-sent").textContent = dominante;
+  document.getElementById("k-sent-vol").textContent =
+    `${sentPos} pos / ${sentNeu} neu / ${sentNeg} neg`;
+
+  // Notícias
+  document.getElementById("k-noticias").textContent = sentTotal;
+  const fontes = [...new Set(noticias.map(n => n.Fonte).filter(Boolean))].length;
+  document.getElementById("k-fontes").textContent = `${fontes} fonte(s) distintas`;
+
+  // Engajamento
+  const engFB = metFB.reduce((acc, r) => acc + Number(r.Curtidas_Periodo || 0), 0);
+  const engIG = metIG.reduce((acc, r) => acc + Number(r.Curtidas_Periodo || 0), 0);
+  document.getElementById("k-eng").textContent = fmt(engFB + engIG);
+}
+
+function badgeCrescent(abs, pct) {
+  const n = Number(abs);
+  const classe = n >= 0 ? "badge-pos" : "badge-neg";
+  const sinal  = n >= 0 ? "▲" : "▼";
+  return `<span class="kpi-badge ${classe}">${sinal} ${fmt(Math.abs(n))} (${fmtPct(pct)})</span>`;
+}
+
+// ── CHART: Seguidores ─────────────────────────────────────
+
+function renderChartSeguidores(metricas) {
+  const fb = metricas.filter(r => r.Plataforma === "Facebook")
+    .sort((a,b) => a.Data.localeCompare(b.Data));
+  const ig = metricas.filter(r => r.Plataforma === "Instagram")
+    .sort((a,b) => a.Data.localeCompare(b.Data));
+
+  const labels = [...new Set([...fb.map(r=>r.Data), ...ig.map(r=>r.Data)])].sort();
+
+  charts.seguidores = new Chart(document.getElementById("chart-seguidores"), {
+    type: "line",
+    data: {
+      labels: labels.map(fmtData),
+      datasets: [
+        {
+          label: "Facebook",
+          data: labels.map(d => {
+            const r = fb.find(x => x.Data === d);
+            return r ? Number(r.Seguidores) : null;
+          }),
+          borderColor: "#2563a8",
+          backgroundColor: "rgba(37,99,168,0.1)",
+          fill: true, tension: 0.3, pointRadius: 4
+        },
+        {
+          label: "Instagram",
+          data: labels.map(d => {
+            const r = ig.find(x => x.Data === d);
+            return r ? Number(r.Seguidores) : null;
+          }),
+          borderColor: "#e1306c",
+          backgroundColor: "rgba(225,48,108,0.1)",
+          fill: true, tension: 0.3, pointRadius: 4
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: "top" } },
+      scales: {
+        y: { beginAtZero: false, ticks: { callback: v => fmt(v) } }
+      },
+      spanGaps: true
+    }
+  });
+}
+
+// ── CHART: Sentimento ─────────────────────────────────────
+
+function renderChartSentimento(noticias) {
+  const pos = noticias.filter(n => n.Sentimento === "positivo").length;
+  const neu = noticias.filter(n => n.Sentimento === "neutro").length;
+  const neg = noticias.filter(n => n.Sentimento === "negativo").length;
+
+  charts.sentimento = new Chart(document.getElementById("chart-sentimento"), {
+    type: "doughnut",
+    data: {
+      labels: ["Positivo", "Neutro", "Negativo"],
+      datasets: [{
+        data: [pos, neu, neg],
+        backgroundColor: ["#16a34a", "#94a3b8", "#dc2626"],
+        borderWidth: 2, borderColor: "#fff"
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: "bottom" },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+              const pct = total ? ((ctx.raw/total)*100).toFixed(1) : 0;
+              return ` ${ctx.label}: ${ctx.raw} (${pct}%)`;
+            }
+          }
+        }
+      },
+      cutout: "60%"
+    }
+  });
+}
+
+// ── CHART: Posts Facebook ─────────────────────────────────
+
+function renderChartPostsFB(posts) {
+  const sorted = [...posts].sort((a,b) => b.Data_Post.localeCompare(a.Data_Post)).slice(0,8);
+  charts.curtFB = new Chart(document.getElementById("chart-curtidas-fb"), {
+    type: "bar",
+    data: {
+      labels: sorted.map((p,i) => `Post ${i+1}`),
+      datasets: [
+        { label: "Curtidas", data: sorted.map(p => Number(p.Curtidas)||0),
+          backgroundColor: "rgba(37,99,168,0.7)", borderRadius: 4 },
+        { label: "Comentários", data: sorted.map(p => Number(p.Comentarios)||0),
+          backgroundColor: "rgba(37,99,168,0.3)", borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: "top" } },
+      scales: { x: { stacked: false }, y: { beginAtZero: true } }
+    }
+  });
+}
+
+// ── CHART: Posts Instagram ────────────────────────────────
+
+function renderChartPostsIG(posts) {
+  const sorted = [...posts].sort((a,b) => b.Data_Post.localeCompare(a.Data_Post)).slice(0,8);
+  charts.curtIG = new Chart(document.getElementById("chart-curtidas-ig"), {
+    type: "bar",
+    data: {
+      labels: sorted.map((p,i) => `Post ${i+1}`),
+      datasets: [
+        { label: "Curtidas", data: sorted.map(p => Number(p.Curtidas)||0),
+          backgroundColor: "rgba(225,48,108,0.7)", borderRadius: 4 },
+        { label: "Comentários", data: sorted.map(p => Number(p.Comentarios)||0),
+          backgroundColor: "rgba(225,48,108,0.3)", borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: "top" } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+}
+
+// ── CHART: Score ao Longo do Tempo ────────────────────────
+
+function renderChartScore(relatorios) {
+  const sorted = [...relatorios]
+    .filter(r => r.Score_Imagem_Geral)
+    .sort((a,b) => a.Data_Geracao.localeCompare(b.Data_Geracao))
+    .slice(-20);
+
+  charts.score = new Chart(document.getElementById("chart-score"), {
+    type: "line",
+    data: {
+      labels: sorted.map(r => fmtData(r.Data_Geracao)),
+      datasets: [{
+        label: "Score Imagem",
+        data: sorted.map(r => Number(r.Score_Imagem_Geral) || 0),
+        borderColor: "#16a34a",
+        backgroundColor: "rgba(22,163,74,0.1)",
+        fill: true, tension: 0.3, pointRadius: 5
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 0, max: 100,
+             ticks: { callback: v => v + "/100" } }
+      }
+    }
+  });
+}
+
+// ── RELATÓRIO IA ──────────────────────────────────────────
+
+function renderRelatorioIA(rel) {
+  if (!rel) {
+    document.getElementById("rel-resumo").textContent = "Nenhum relatório disponível para este perfil.";
+    return;
+  }
+
+  const score = Number(rel.Score_Imagem_Geral) || 0;
+  const circulo = document.getElementById("rel-score-circulo");
+  const scoreClass = score >= 65 ? "score-verde" : score >= 40 ? "score-amarelo" : "score-vermelho";
+  circulo.className = "score-circulo " + scoreClass;
+  document.getElementById("rel-score-num").textContent = score;
+
+  const tendTexto = {"crescendo":"🚀 Crescendo","estável":"➡️ Estável",
+                     "decrescendo":"📉 Decrescendo","indefinida":"❓ Indefinida"};
+  document.getElementById("rel-tendencia").textContent =
+    tendTexto[rel.Tendencia] || rel.Tendencia || "";
+  document.getElementById("rel-resumo").textContent = rel.Resumo_Executivo || "—";
+
+  // Listas
+  const parseLista = str => str ? str.split("|").map(s => s.trim()).filter(Boolean) : [];
+
+  renderRCol("rel-fortes",  parseLista(rel.Pontos_Fortes));
+  renderRCol("rel-vuln",    parseLista(rel.Pontos_Vulneraveis));
+  renderRCol("rel-rec",     parseLista(rel.Recomendacoes));
+
+  // Alertas
+  const alertas = parseLista(rel.Alertas);
+  const alertaBox = document.getElementById("rel-alertas");
+  if (alertas.length > 0) {
+    alertaBox.innerHTML = `
+      <div class="alerta-box">
+        <div class="alerta-titulo">⚠️ Alertas Identificados</div>
+        ${alertas.map(a => `<div class="alerta-item">• ${a}</div>`).join("")}
+      </div>`;
+  } else {
+    alertaBox.innerHTML = "";
+  }
+}
+
+function renderRCol(id, itens) {
+  const el = document.getElementById(id);
+  if (itens.length === 0) {
+    el.innerHTML = '<div class="rcol-item">Nenhum item identificado</div>';
+    return;
+  }
+  el.innerHTML = itens.map(i => `<div class="rcol-item">${i}</div>`).join("");
+}
+
+// ── MAPA LEAFLET ──────────────────────────────────────────
+
+// Coordenadas aproximadas dos principais municípios do AM
+const COORDS_AM = {
+  "Manaus":               [-3.1019, -60.0250],
+  "Parintins":            [-2.6289, -56.7358],
+  "Itacoatiara":          [-3.1435, -58.4451],
+  "Manacapuru":           [-3.2995, -60.6192],
+  "Coari":                [-4.0853, -63.1412],
+  "Tefé":                 [-3.3553, -64.7117],
+  "Maués":                [-3.3821, -57.7186],
+  "Humaitá":              [-7.5052, -63.0181],
+  "Manicoré":             [-5.8089, -61.3005],
+  "Lábrea":               [-7.2574, -64.7994],
+  "Boca do Acre":         [-8.7631, -67.3985],
+  "Tapauá":               [-5.6165, -63.1961],
+  "Careiro":              [-3.7726, -60.4050],
+  "Iranduba":             [-3.2918, -60.1946],
+  "Rio Preto da Eva":     [-2.6975, -59.6974],
+  "Presidente Figueiredo":[-2.0219, -60.0243],
+  "Autazes":              [-3.5795, -59.1270],
+  "Barcelos":             [-0.9753, -62.9255],
+  "Tabatinga":            [-4.2531, -69.9378],
+  "Eirunepé":             [-6.6600, -69.8703],
+  "Humaitá":              [-7.5052, -63.0181],
+  "Fonte Boa":            [-2.5121, -66.0877],
+};
+
+function renderMapa(noticias) {
+  if (!mapaLeaflet) {
+    mapaLeaflet = L.map("mapa-leaflet").setView([-3.5, -62], 5);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap"
+    }).addTo(mapaLeaflet);
+  } else {
+    mapaLeaflet.eachLayer(layer => {
+      if (layer instanceof L.CircleMarker) mapaLeaflet.removeLayer(layer);
+    });
+  }
+
+  // Contar menções por município
+  const contagem = {};
+  noticias.forEach(n => {
+    const mun = n.Municipio_Mencionado;
+    if (mun && COORDS_AM[mun]) {
+      contagem[mun] = (contagem[mun] || 0) + 1;
+    }
+  });
+
+  // Plotar círculos proporcionais ao número de menções
+  Object.entries(contagem).forEach(([mun, cnt]) => {
+    const coords = COORDS_AM[mun];
+    const radius = Math.max(8, Math.min(40, cnt * 4));
+    const pos = noticias.filter(n => n.Municipio_Mencionado === mun);
+    const posCount = pos.filter(n => n.Sentimento === "positivo").length;
+    const negCount = pos.filter(n => n.Sentimento === "negativo").length;
+    const cor = negCount > posCount ? "#dc2626" : posCount > 0 ? "#16a34a" : "#64748b";
+
+    L.circleMarker(coords, {
+      radius, color: "#fff", weight: 2, fillColor: cor, fillOpacity: 0.75
+    }).addTo(mapaLeaflet)
+      .bindPopup(`<b>${mun}</b><br>${cnt} menção(ões)<br>
+        😊 ${posCount} positivo(s) | 😟 ${negCount} negativo(s)`);
+  });
+
+  if (Object.keys(contagem).length === 0) {
+    mapaLeaflet.setView([-3.5, -62], 5);
+  }
+}
+
+// ── NOTÍCIAS ──────────────────────────────────────────────
+
+function filtrarNoticias(filtro, btn) {
+  noticiasFiltro = filtro;
+  paginaAtual = 1;
+  document.querySelectorAll(".filtro-btn").forEach(b => b.classList.remove("ativo"));
+  if (btn) btn.classList.add("ativo");
+  const noticias = filtrarPorPeriodo(
+    DADOS.noticias.filter(r => r.Perfil_Nome === perfilAtual), "Data_Noticia"
+  );
+  renderNoticias(noticias);
+}
+
+function renderNoticias(noticias) {
+  let lista = [...noticias].sort((a,b) =>
+    (b.Data_Noticia || "").localeCompare(a.Data_Noticia || "")
+  );
+
+  if (noticiasFiltro !== "todos") {
+    lista = lista.filter(n => n.Sentimento === noticiasFiltro);
+  }
+
+  const total = lista.length;
+  const totalPags = Math.ceil(total / NOTICIAS_POR_PAGINA) || 1;
+  paginaAtual = Math.min(paginaAtual, totalPags);
+
+  const inicio = (paginaAtual - 1) * NOTICIAS_POR_PAGINA;
+  const pag = lista.slice(inicio, inicio + NOTICIAS_POR_PAGINA);
+
+  const container = document.getElementById("lista-noticias");
+  if (pag.length === 0) {
+    container.innerHTML = '<div class="vazio-msg">Nenhuma notícia encontrada para este filtro.</div>';
+  } else {
+    container.innerHTML = pag.map(n => `
+      <div class="noticia-item">
+        <div class="noticia-sent sent-${n.Sentimento || 'neutro'}"></div>
+        <div style="flex:1">
+          <div class="noticia-titulo">
+            ${n.Link
+              ? `<a href="${n.Link}" target="_blank" rel="noopener">${n.Titulo}</a>`
+              : n.Titulo}
+          </div>
+          <div class="noticia-meta">
+            <span>📰 ${n.Fonte || "Fonte desconhecida"}</span>
+            <span>📅 ${fmtData(n.Data_Noticia)}</span>
+            ${n.Municipio_Mencionado ? `<span>📍 ${n.Municipio_Mencionado}</span>` : ""}
+            <span class="kpi-badge ${n.Sentimento==='positivo'?'badge-pos':n.Sentimento==='negativo'?'badge-neg':'badge-neu'}">
+              ${n.Sentimento || "neutro"}
+            </span>
+          </div>
+          ${n.Resumo_Ia ? `<div class="noticia-resumo-ia">💬 ${n.Resumo_Ia}</div>` : ""}
+        </div>
+      </div>`).join("");
+  }
+
+  // Paginação
+  const pagEl = document.getElementById("paginacao");
+  if (totalPags <= 1) { pagEl.innerHTML = ""; return; }
+  let html = "";
+  for (let i = 1; i <= totalPags; i++) {
+    html += `<button class="pag-btn${i===paginaAtual?' ativo':''}"
+               onclick="mudarPagina(${i})">${i}</button>`;
+  }
+  pagEl.innerHTML = html;
+}
+
+function mudarPagina(n) {
+  paginaAtual = n;
+  const noticias = filtrarPorPeriodo(
+    DADOS.noticias.filter(r => r.Perfil_Nome === perfilAtual), "Data_Noticia"
+  );
+  renderNoticias(noticias);
+  document.querySelector(".noticias-card").scrollIntoView({behavior:"smooth"});
+}
+
+// ── INICIALIZAÇÃO ─────────────────────────────────────────
+
+window.addEventListener("DOMContentLoaded", () => {
+  if (CONFIG.SHEETS_ID === "SEU_GOOGLE_SHEETS_ID_AQUI") {
+    esconderLoading();
+    mostrarErro("⚙️ Configure o SHEETS_ID no topo do script JS antes de usar.");
+    return;
+  }
+  carregarTudo();
+});
+</script>
+</body>
+</html>

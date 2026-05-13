@@ -1,0 +1,64 @@
+{
+  "_comentario": "Renomeie este arquivo para config.json e preencha com seus dados reais. NUNCA versione config.json no Git.",
+
+  "google_sheets_id": "SEU_SHEETS_ID_AQUI",
+  "google_credentials_path": "credenciais_google.json",
+
+  "meta_access_token": "SEU_PAGE_ACCESS_TOKEN_AQUI",
+  "meta_app_id": "SEU_APP_ID_AQUI",
+  "meta_app_secret": "SEU_APP_SECRET_AQUI",
+
+  "anthropic_api_key": "SEU_ANTHROPIC_KEY_AQUI",
+
+  "coleta": {
+    "frequencia_horas": 12,
+    "horarios": ["07:00", "18:00"],
+    "noticias_dias_retroativos": 30,
+    "posts_recentes_limite": 10
+  },
+
+  "perfis": [
+    {
+      "id": "perfil_001",
+      "nome": "Nome Completo do Candidato",
+      "apelidos": ["Apelido Popular", "Outro Nome Conhecido"],
+      "partido": "SIGLA",
+      "cargo_disputado": "Prefeito / Vereador / Deputado",
+      "municipio_foco": "Manaus",
+      "estado_foco": "Amazonas",
+      "ativo": true,
+
+      "facebook": {
+        "page_id": "ID_DA_PAGINA_FB",
+        "page_username": "username.da.pagina"
+      },
+
+      "instagram": {
+        "username": "instagram_username",
+        "business_account_id": "ID_IG_BUSINESS_SE_DISPONIVEL",
+        "tipo": "business"
+      }
+    },
+    {
+      "id": "perfil_002",
+      "nome": "Segundo Candidato ou Influencer",
+      "apelidos": [],
+      "partido": "",
+      "cargo_disputado": "",
+      "municipio_foco": "Manaus",
+      "estado_foco": "Amazonas",
+      "ativo": true,
+
+      "facebook": {
+        "page_id": "",
+        "page_username": ""
+      },
+
+      "instagram": {
+        "username": "",
+        "business_account_id": "",
+        "tipo": "personal"
+      }
+    }
+  ]
+}
