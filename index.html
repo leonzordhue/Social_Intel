@@ -480,17 +480,7 @@ body {
 
 // ── CONFIGURAÇÃO — editar conforme o projeto ──────────────
 const CONFIG = {
-  SHEETS_ID: "SEU_GOOGLE_SHEETS_ID_AQUI",
-
-  // GIDs das abas (obter em: Sheets → aba → URL ?gid=XXXX)
-  GID: {
-    Metricas_Diarias:      "0",
-    Noticias:              "100000001",
-    Sentimentos_Agregados: "100000002",
-    Relatorios_IA:         "100000003",
-    Posts_Recentes:        "100000004",
-    Perfis:                "100000005",
-  }
+  SHEETS_ID: "1roOH5Lnphd16J1DkqjVtgWAh4tvw3vmiuCZVjh-mEF8"
 };
 
 // ── ESTADO GLOBAL ─────────────────────────────────────────
@@ -565,8 +555,7 @@ function destruirCharts() {
 // ── FETCH DO GOOGLE SHEETS (CSV via gviz/tq) ─────────────
 
 async function fetchAba(nomeAba) {
-  const gid = CONFIG.GID[nomeAba] || "0";
-  const url = `https://docs.google.com/spreadsheets/d/${CONFIG.SHEETS_ID}/gviz/tq?tqx=out:csv&gid=${gid}`;
+  const url = `https://docs.google.com/spreadsheets/d/${CONFIG.SHEETS_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(nomeAba)}`;
   const r = await fetch(url);
   if (!r.ok) throw new Error(`HTTP ${r.status} ao buscar aba ${nomeAba}`);
   return parseCSV(await r.text());
@@ -1124,7 +1113,7 @@ function mudarPagina(n) {
 // ── INICIALIZAÇÃO ─────────────────────────────────────────
 
 window.addEventListener("DOMContentLoaded", () => {
-  if (CONFIG.SHEETS_ID === "SEU_GOOGLE_SHEETS_ID_AQUI") {
+  if (!CONFIG.SHEETS_ID) {
     esconderLoading();
     mostrarErro("⚙️ Configure o SHEETS_ID no topo do script JS antes de usar.");
     return;
