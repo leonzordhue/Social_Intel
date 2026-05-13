@@ -635,8 +635,14 @@ function popularPerfis() {
   const sel = document.getElementById("sel-perfil");
   sel.innerHTML = "";
 
-  // Obter perfis únicos das métricas
-  const nomes = [...new Set(DADOS.metricas.map(r => r.Perfil_Nome).filter(Boolean))];
+  // Buscar perfis em todas as fontes disponíveis
+  const fontes = [
+    ...DADOS.metricas.map(r => r.Perfil_Nome),
+    ...DADOS.noticias.map(r => r.Perfil_Nome),
+    ...DADOS.relatorios.map(r => r.Perfil_Nome),
+    ...DADOS.sentimentos.map(r => r.Perfil_Nome),
+  ];
+  const nomes = [...new Set(fontes.filter(Boolean))].sort();
 
   if (nomes.length === 0) {
     sel.innerHTML = '<option>Nenhum perfil encontrado</option>';
